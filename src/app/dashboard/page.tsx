@@ -1,31 +1,103 @@
 "use client";
-import { getConversations, createConversation } from "@/services/conversations";
-import AuthGuard from "@/components/AuthGuard";
+
 import { useEffect, useState } from "react";
-import { loadMessages } from "@/services/loadMessages";
+
+import AuthGuard from "@/components/AuthGuard";
+
 import Sidebar from "@/components/layout/Sidebar";
 import Navbar from "@/components/layout/Navbar";
+import ChatInput from "@/components/layout/ChatInput";
+
 import ChatWindow, {
   Message,
 } from "@/components/chat/ChatWindow";
-import ChatInput from "@/components/layout/ChatInput";
+
+import {
+  createConversation,
+  getConversations,
+} from "@/services/conversations";
+
+import { loadMessages } from "@/services/loadMessages";
 import { saveMessage } from "@/services/messages";
+
 export default function DashboardPage() {
-    const [conversations, setConversations] = useState<
-  {
-    id: string;
-    title: string;
-  }[]
->([]);
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<Message[]>([]);
+
+  const [conversations, setConversations] = useState<
     {
-      role: "assistant",
-      message: "Halo 👋 Saya siap membantu skripsi Anda.",
-    },
-  ]);
-useEffect(() => {
-  async function fetchMessages() {
-    const data = await loadMessages();
+      id: string;
+      title: string;
+    }[]
+  >([]);
+
+  const [currentConversationId, setCurrentConversationId] =
+    useState("");
+
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    async function fetchData() {
+      const chats = await getConversations();
+
+      setConversations(chats);
+
+      if (chats.length > 0) {
+        setCurrentConversationId(chats[0].id);
+
+        const data = await loadMessages(chats[0].id);
+
+        if (data.length > 0) {
+          setMessages(
+            data.map((msg) => ({
+              role: msg.role as "user" | "assistant",
+              message: msg.message,
+            }))
+          );
+        } else {
+          setMessages([
+            {
+              role: "assistant",
+              message:
+                "Halo 👋 Saya siap membantu skripsi Anda.",
+            },
+          ]);
+        }
+      } else {
+        setMessages([
+          {
+            role: "assistant",
+            message:
+              "Halo 👋 Saya siap membantu skripsi Anda.",
+          },
+        ]);
+      }
+    }
+
+    fetchData();
+  }, []);
+    async function handleNewChat() {
+    const chat = await createConversation("Chat Baru");
+
+    if (!chat) return;
+
+    setConversations((prev) => [chat, ...prev]);
+
+    setCurrentConversationId(chat.id);
+
+    setMessages([
+      {
+        role: "assistant",
+        message: "Halo 👋 Saya siap membantu skripsi Anda.",
+      },
+    ]);
+  }
+
+  async function handleSelectConversation(
+    conversationId: string
+  ) {
+    setCurrentConversationId(conversationId);
+
+    const data = await loadMessages(conversationId);
 
     if (data.length > 0) {
       setMessages(
@@ -34,104 +106,114 @@ useEffect(() => {
           message: msg.message,
         }))
       );
+    } else {
+      setMessages([
+        {
+          role: "assistant",
+          message: "Halo 👋 Saya siap membantu skripsi Anda.",
+        },
+      ]);
     }
-    const chats = await getConversations();
-setConversations(chats);
   }
 
-  fetchMessages();
-}, []);
   async function handleSend(message: string) {
-  const userMessage = {
-    role: "user" as const,
-    message,
-  };
-async function handleNewChat() {
-  const chat = await createConversation("Chat Baru");
+    if (!currentConversationId) return;
 
-  if (!chat) return;
+    const userMessage = {
+      role: "user" as const,
+      message,
+    };
 
-  setConversations((prev) => [chat, ...prev]);
+    const loadingMessage = {
+      role: "assistant" as const,
+      message: "✍️ AI sedang mengetik...",
+    };
 
-  setMessages([
-    {
-      role: "assistant",
-      message: "Halo 👋 Saya siap membantu skripsi Anda.",
-    },
-  ]);
-}
-  const loadingMessage = {
-    role: "assistant" as const,
-    message: "✍️ AI sedang mengetik...",
-  };
+    setMessages((prev) => [
+      ...prev,
+      userMessage,
+      loadingMessage,
+    ]);
 
-  setMessages((prev) => [
-    ...prev,
-    userMessage,
-    loadingMessage,
-  ]);
-await saveMessage("user", message);
-  try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message,
-      }),
-    });
+    await saveMessage(
+      currentConversationId,
+      "user",
+      message
+    );
 
-    const data = await res.json();
+    setLoading(true);
 
-const aiReply = data.reply || data.error;
-
-setMessages((prev) => {
-  const copy = [...prev];
-
-  copy.pop();
-
-  copy.push({
-    role: "assistant",
-    message: aiReply,
-  });
-
-  return copy;
-});
-
-await saveMessage("assistant", aiReply);
-  } catch {
-    setMessages((prev) => {
-      const copy = [...prev];
-
-      copy.pop();
-
-      copy.push({
-        role: "assistant",
-        message: "Terjadi kesalahan.",
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+        }),
       });
 
-      return copy;
-    });
+      const data = await res.json();
+
+      const aiReply =
+        data.reply || data.error || "Terjadi kesalahan.";
+
+      setMessages((prev) => {
+        const copy = [...prev];
+
+        copy.pop();
+
+        copy.push({
+          role: "assistant",
+          message: aiReply,
+        });
+
+        return copy;
+      });
+
+      await saveMessage(
+        currentConversationId,
+        "assistant",
+        aiReply
+      );
+    } catch {
+      setMessages((prev) => {
+        const copy = [...prev];
+
+        copy.pop();
+
+        copy.push({
+          role: "assistant",
+          message: "Terjadi kesalahan.",
+        });
+
+        return copy;
+      });
+    } finally {
+      setLoading(false);
+    }
   }
-}
-
     return (
-  <AuthGuard>
-    <div className="flex h-screen">
-      <Sidebar
-  conversations={conversations}
-  onNewChat={handleNewChat}
-/>
+    <AuthGuard>
+      <div className="flex h-screen">
+        <Sidebar
+          conversations={conversations}
+          onNewChat={handleNewChat}
+          onSelectConversation={handleSelectConversation}
+          currentConversationId={currentConversationId}
+        />
 
-      <div className="flex flex-col flex-1">
-        <Navbar />
+        <div className="flex flex-col flex-1">
+          <Navbar />
 
-        <ChatWindow messages={messages} />
+          <ChatWindow messages={messages} />
 
-        <ChatInput onSend={handleSend} />
+          <ChatInput
+            onSend={handleSend}
+          />
+        </div>
       </div>
-    </div>
-  </AuthGuard>
-);
+    </AuthGuard>
+  );
 }
