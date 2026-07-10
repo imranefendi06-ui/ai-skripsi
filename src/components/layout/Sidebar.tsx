@@ -8,13 +8,14 @@ type SidebarProps = {
   currentConversationId: string;
   onNewChat: () => void;
   onSelectConversation: (conversationId: string) => void;
+  onDeleteConversation: (conversationId: string) => void;
 };
-
 export default function Sidebar({
   conversations,
   currentConversationId,
   onNewChat,
   onSelectConversation,
+  onDeleteConversation,
 }: SidebarProps) {
   return (
     <aside className="w-72 bg-gray-900 text-white flex flex-col">
@@ -41,18 +42,30 @@ export default function Sidebar({
         )}
 
         {conversations.map((chat) => (
-          <div
-            key={chat.id}
-            onClick={() => onSelectConversation(chat.id)}
-            className={`p-3 rounded cursor-pointer transition ${
-              currentConversationId === chat.id
-                ? "bg-blue-600"
-                : "hover:bg-gray-800"
-            }`}
-          >
-            {chat.title}
-          </div>
-        ))}
+  <div
+    key={chat.id}
+    className={`flex items-center justify-between p-3 rounded transition ${
+      currentConversationId === chat.id
+        ? "bg-blue-600"
+        : "hover:bg-gray-800"
+    }`}
+  >
+    <div
+      className="flex-1 cursor-pointer"
+      onClick={() => onSelectConversation(chat.id)}
+    >
+      {chat.title}
+    </div>
+
+    <button
+      onClick={() => onDeleteConversation(chat.id)}
+      className="text-red-400 hover:text-red-300 ml-2"
+      title="Hapus chat"
+    >
+      🗑️
+    </button>
+  </div>
+))}
 
       </div>
 

@@ -76,3 +76,18 @@ export async function updateConversationTitle(
 
   return data;
 }
+export async function deleteConversation(
+  conversationId: string
+) {
+  const { error } = await supabase
+    .from("conversations")
+    .delete()
+    .eq("id", conversationId);
+
+  if (error) {
+    console.error("Delete Conversation:", error);
+    return false;
+  }
+
+  return true;
+}
