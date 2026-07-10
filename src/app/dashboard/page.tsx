@@ -13,8 +13,9 @@ import ChatWindow, {
 } from "@/components/chat/ChatWindow";
 
 import {
-  createConversation,
   getConversations,
+  createConversation,
+  updateConversationTitle,
 } from "@/services/conversations";
 
 import { loadMessages } from "@/services/loadMessages";
@@ -75,22 +76,25 @@ export default function DashboardPage() {
 
     fetchData();
   }, []);
-    async function handleNewChat() {
-    const chat = await createConversation("Chat Baru");
+   async function handleNewChat() {
+  const chat = await createConversation("Chat Baru");
 
-    if (!chat) return;
+  if (!chat) return;
 
-    setConversations((prev) => [chat, ...prev]);
+  console.log("CHAT BARU");
+  console.log(chat);
 
-    setCurrentConversationId(chat.id);
+  setConversations((prev) => [chat, ...prev]);
 
-    setMessages([
-      {
-        role: "assistant",
-        message: "Halo 👋 Saya siap membantu skripsi Anda.",
-      },
-    ]);
-  }
+  setCurrentConversationId(chat.id);
+
+  setMessages([
+    {
+      role: "assistant",
+      message: "Halo 👋 Saya siap membantu skripsi Anda.",
+    },
+  ]);
+}
 
   async function handleSelectConversation(
     conversationId: string
@@ -116,7 +120,7 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleSend(message: string) {
+  async function handleSend(message: string) { console.log("CURRENT ID:", currentConversationId);
     if (!currentConversationId) return;
 
     const userMessage = {
@@ -134,14 +138,47 @@ export default function DashboardPage() {
       userMessage,
       loadingMessage,
     ]);
+await saveMessage(
+  currentConversationId,
+  "user",
+  message
+);
 
-    await saveMessage(
-      currentConversationId,
-      "user",
-      message
-    );
+const currentChat = conversations.find(
+  (chat) => chat.id === currentConversationId
+);
 
-    setLoading(true);
+console.log("===== CURRENT CHAT =====");
+console.log(currentChat);
+
+if (
+  currentChat?.title === "Chat Baru" ||
+  currentChat?.title === "Obrolan Baru"
+) {
+  console.log("MASUK UPDATE TITLE");
+
+  const newTitle =
+    message.length > 40
+      ? message.substring(0, 40) + "..."
+      : message;
+
+  console.log("TITLE BARU:", newTitle);
+
+  await updateConversationTitle(
+    currentConversationId,
+    newTitle
+  );
+
+  setConversations((prev) =>
+    prev.map((chat) =>
+      chat.id === currentConversationId
+        ? { ...chat, title: newTitle }
+        : chat
+    )
+  );
+}
+
+setLoading(true);
 
     try {
       const res = await fetch("/api/chat", {
@@ -210,8 +247,9 @@ export default function DashboardPage() {
           <ChatWindow messages={messages} />
 
           <ChatInput
-            onSend={handleSend}
-          />
+  onSend={handleSend}
+  loading={loading}
+/>
         </div>
       </div>
     </AuthGuard>

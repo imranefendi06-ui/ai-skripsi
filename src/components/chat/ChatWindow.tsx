@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble";
 
 export type Message = {
@@ -12,6 +13,14 @@ type Props = {
 };
 
 export default function ChatWindow({ messages }: Props) {
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [messages]);
+
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50">
       {messages.map((msg, index) => (
@@ -21,6 +30,8 @@ export default function ChatWindow({ messages }: Props) {
           message={msg.message}
         />
       ))}
+
+      <div ref={bottomRef} />
     </div>
   );
 }

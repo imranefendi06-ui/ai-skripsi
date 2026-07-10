@@ -51,3 +51,28 @@ export async function getConversations() {
 
   return data;
 }
+export async function updateConversationTitle(
+  conversationId: string,
+  title: string
+) {
+  console.log("UPDATE TITLE");
+  console.log(conversationId);
+  console.log(title);
+
+  const { data, error } = await supabase
+    .from("conversations")
+    .update({
+      title: title,
+    })
+    .eq("id", conversationId)
+    .select()
+    .single();
+
+  console.log("RESULT =", data);
+
+  if (error) {
+    console.error(error);
+  }
+
+  return data;
+}

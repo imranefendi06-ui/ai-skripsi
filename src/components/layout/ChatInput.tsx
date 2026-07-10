@@ -4,17 +4,24 @@ import { useState } from "react";
 
 type Props = {
   onSend: (message: string) => void;
+  loading: boolean;
 };
 
-export default function ChatInput({ onSend }: Props) {
+export default function ChatInput({
+  onSend,
+  loading,
+}: Props) {
   const [text, setText] = useState("");
 
   function handleSend() {
-    if (!text.trim()) return;
+  if (loading) return;
 
-    onSend(text);
-    setText("");
-  }
+  if (!text.trim()) return;
+
+  onSend(text);
+
+  setText("");
+}
 
   return (
     <div className="border-t bg-white p-4">
@@ -30,12 +37,13 @@ export default function ChatInput({ onSend }: Props) {
           className="flex-1 border rounded-lg px-4 py-3"
         />
 
-        <button
-          onClick={handleSend}
-          className="bg-blue-600 text-white px-6 rounded-lg hover:bg-blue-700"
-        >
-          Kirim
-        </button>
+       <button
+  onClick={handleSend}
+  disabled={loading}
+  className="bg-blue-600 text-white px-6 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+>
+  {loading ? "Mengirim..." : "Kirim"}
+</button>
       </div>
     </div>
   );
