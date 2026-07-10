@@ -9,6 +9,10 @@ type SidebarProps = {
   onNewChat: () => void;
   onSelectConversation: (conversationId: string) => void;
   onDeleteConversation: (conversationId: string) => void;
+  onRenameConversation: (
+    conversationId: string,
+    title: string
+  ) => void;
 };
 export default function Sidebar({
   conversations,
@@ -16,6 +20,7 @@ export default function Sidebar({
   onNewChat,
   onSelectConversation,
   onDeleteConversation,
+  onRenameConversation,
 }: SidebarProps) {
   return (
     <aside className="w-72 bg-gray-900 text-white flex flex-col">
@@ -57,13 +62,32 @@ export default function Sidebar({
       {chat.title}
     </div>
 
-    <button
-      onClick={() => onDeleteConversation(chat.id)}
-      className="text-red-400 hover:text-red-300 ml-2"
-      title="Hapus chat"
-    >
-      🗑️
-    </button>
+    <div className="flex gap-2">
+
+  <button
+    onClick={() => {
+      const title = prompt(
+        "Nama percakapan baru",
+        chat.title
+      );
+
+      if (!title) return;
+
+      onRenameConversation(chat.id, title);
+    }}
+    className="text-yellow-400 hover:text-yellow-300"
+  >
+    ✏️
+  </button>
+
+  <button
+    onClick={() => onDeleteConversation(chat.id)}
+    className="text-red-400 hover:text-red-300"
+  >
+    🗑️
+  </button>
+
+</div>
   </div>
 ))}
 

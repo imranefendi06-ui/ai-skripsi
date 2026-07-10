@@ -174,6 +174,30 @@ async function handleDeleteConversation(
     }
   }
 }
+async function handleRenameConversation(
+  conversationId: string,
+  title: string
+) {
+  const newTitle = title.trim();
+
+  if (!newTitle) return;
+
+  await updateConversationTitle(
+    conversationId,
+    newTitle
+  );
+
+  setConversations((prev) =>
+    prev.map((chat) =>
+      chat.id === conversationId
+        ? {
+            ...chat,
+            title: newTitle,
+          }
+        : chat
+    )
+  );
+}
   async function handleSend(message: string) { console.log("CURRENT ID:", currentConversationId);
     if (!currentConversationId) return;
 
@@ -293,6 +317,7 @@ setLoading(true);
   onNewChat={handleNewChat}
   onSelectConversation={handleSelectConversation}
   onDeleteConversation={handleDeleteConversation}
+  onRenameConversation={handleRenameConversation}
   currentConversationId={currentConversationId}
 />
 
