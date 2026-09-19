@@ -3,91 +3,64 @@ import { supabase } from "@/lib/supabase";
 export type Conversation = {
   id: string;
   user_id: string;
+  workspace_id: string;
   title: string;
   created_at: string;
 };
 
-export async function createConversation(title: string) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data, error } = await supabase
-    .from("conversations")
-    .insert({
-      user_id: user.id,
-      title,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error("Create Conversation:", error);
-    return null;
-  }
-
-  return data;
-}
-
-export async function getConversations() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+export async function getConversations(workspaceId: string) {
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
   const { data, error } = await supabase
     .from("conversations")
     .select("*")
     .eq("user_id", user.id)
+    .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Get Conversations:", error);
+    console.error("Get Conversations Error:", error);
     return [];
   }
-
-  return data;
+  return data || [];
 }
-export async function updateConversationTitle(
-  conversationId: string,
-  title: string
-) {
-  console.log("UPDATE TITLE");
-  console.log(conversationId);
-  console.log(title);
+
+export async function createConversation(workspaceId: string, title: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
 
   const { data, error } = await supabase
     .from("conversations")
-    .update({
-      title: title,
+    .insert({
+      user_id: user.id,
+      workspace_id: workspaceId,
+      title,
     })
-    .eq("id", conversationId)
     .select()
     .single();
 
-  console.log("RESULT =", data);
-
   if (error) {
-    console.error(error);
+    console.error("Create Conversation Error:", error);
+    return null;
   }
-
   return data;
 }
-export async function deleteConversation(
-  conversationId: string
-) {
+
+export async function updateConversationTitle(conversationId: string, title: string) {
+  const { data, error } = await supabase
+    .from("conversations")
+    .update({ title })
+    .eq("id", conversationId)
+    .select()
+    .single();
+  return data;
+}
+
+export async function deleteConversation(conversationId: string) {
   const { error } = await supabase
     .from("conversations")
     .delete()
     .eq("id", conversationId);
-
-  if (error) {
-    console.error("Delete Conversation:", error);
-    return false;
-  }
-
-  return true;
+  return !error;
 }

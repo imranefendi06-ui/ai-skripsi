@@ -1,6 +1,6 @@
-export type Workspace = {
+export interface Workspace {
   id: string;
-  user_id: string;
   name: string;
+  user_id: string;
   created_at: string;
-};
+}
